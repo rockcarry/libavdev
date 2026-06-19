@@ -16,6 +16,7 @@ typedef struct {
     #define FLAG_PCM  (1 << 1)
     #define FLAG_ALAW (1 << 2)
     #define FLAG_ULAW (1 << 3)
+    #define FLAG_MUTE (1 << 4)
     uint32_t      flags;
     int           samprate;
     int           chnnum;
@@ -62,6 +63,7 @@ static BOOL CALLBACK waveRecProc(HWAVEIN hwi, UINT uMsg, DWORD_PTR dwInstance, D
     ACAP_FRAME frame;
     switch (uMsg) {
     case WIM_DATA:
+        if (acap->flags & FLAG_MUTE) memset(phdr->lpData, 0, phdr->dwBytesRecorded);
         frame.ts = get_tick_count();
         if (acap->flags & FLAG_RAW) {
             frame.type = ACAP_FRAME_TYPE_RAW;
@@ -196,6 +198,9 @@ long acap_set(void *ctx, char *key, void *val)
     ACAP *acap = (ACAP*)ctx;
     if (strcmp(key, ACAP_KEY_STATE) == 0) {
         acap_set_state(acap, (intptr_t)val);
+    } else if (strcmp(key, ACAP_KEY_MUTE) == 0) {
+        if (val) acap->flags |=  FLAG_MUTE;
+        else     acap->flags &= ~FLAG_MUTE;
     } else if (strncmp(key, "i_en_", sizeof("i_en_") - 1) == 0) {
         uint32_t flags = 0;
         if (strstr(key, "raw" )) flags |= FLAG_RAW;
@@ -214,6 +219,7 @@ long acap_get(void *ctx, char *key, void *val)
     if (!ctx || !key) return 0;
     ACAP *acap = (ACAP*)ctx;
     if (strcmp(key, ACAP_KEY_STATE   ) == 0) return (long)!!(acap->hWaveRec);
+    if (strcmp(key, ACAP_KEY_MUTE    ) == 0) return (long)!!(acap->flags & FLAG_MUTE);
     if (strcmp(key, ACAP_KEY_EN_RAW  ) == 0) return (long)!!(acap->flags & FLAG_RAW );
     if (strcmp(key, ACAP_KEY_EN_PCM  ) == 0) return (long)!!(acap->flags & FLAG_PCM );
     if (strcmp(key, ACAP_KEY_EN_ALAW ) == 0) return (long)!!(acap->flags & FLAG_ALAW);
