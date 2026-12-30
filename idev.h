@@ -13,6 +13,7 @@ enum {
     IDEV_CALLBACK_MOUSE_MBTNDOWN,
     IDEV_CALLBACK_MOUSE_RBTNUP,
     IDEV_CALLBACK_MOUSE_RBTNDOWN,
+    IDEV_CALLBACK_MOUSE_WHEEL,   // len = wheel delta (±120 per notch, 与 WM_MOUSEWHEEL 一致)
 };
 
 typedef long (*PFN_IDEV_CB)(void *cbctx, int type, void *buf, int len);

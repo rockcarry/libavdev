@@ -1,4 +1,3 @@
-#include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,6 +28,9 @@ typedef struct {
     int      chnnum;
     int      frmsize;
     uint32_t total;
+
+    PFN_ADEV_CB callback;
+    void       *cbctx;
 } ADEV;
 
 static void CALLBACK waveOutProc(HWAVEOUT hwo, UINT uMsg, DWORD_PTR dwInstance, DWORD_PTR dwParam1, DWORD_PTR dwParam2)
@@ -36,6 +38,11 @@ static void CALLBACK waveOutProc(HWAVEOUT hwo, UINT uMsg, DWORD_PTR dwInstance, 
     ADEV *adev = (ADEV*)dwInstance;
     switch (uMsg) {
     case WOM_DONE:
+        if (adev->callback) {
+            WAVEHDR   *hdr   = adev->sWaveOutHdr + adev->nWaveOutHead;
+            ADEV_FRAME frame = { .buf = (uint8_t*)hdr->lpData, .len = hdr->dwBufferLength };
+            adev->callback(adev->cbctx, ADEV_CALLBACK_DATA, &frame, sizeof(frame));
+        }
         if (++adev->nWaveOutHead == adev->nWaveOutBufn) adev->nWaveOutHead = 0;
         adev->nWaveOutCurr--;
         ReleaseSemaphore(adev->hWaveOutSem, 1, NULL);
@@ -84,6 +91,8 @@ void* adev_init(void *params, PFN_ADEV_CB callback, void *cbctx)
     adev->samprate     = samprate;
     adev->chnnum       = chnnum;
     adev->frmsize      = frmsize;
+    adev->callback     = callback;
+    adev->cbctx        = cbctx;
     return adev;
 }
 
